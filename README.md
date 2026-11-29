@@ -18,14 +18,14 @@ against the unrestricted optimum, so the cost of a preference is visible.
 
 - Historical FPL data ingestion and cleaning
 - Player points prediction with uncertainty
-- Squad and transfer optimisation (PuLP)
+- Squad and transfer optimisation
 - Player lock / exclusion with opportunity-cost analysis
 - Natural-language explanations of recommendations
 - Back-testing against baseline strategies
 
 ## Tech stack
 
-Python, Pandas, Scikit-Learn, PuLP, PostgreSQL, FastAPI, React
+Python, Pandas, Scikit-Learn, PostgreSQL, FastAPI, React
 
 ## Status
 
