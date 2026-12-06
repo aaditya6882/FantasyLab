@@ -2,7 +2,7 @@ from decimal import Decimal
 
 from sqlalchemy import Column, Integer, MetaData, Table, Text, create_engine, select, func
 
-from ml.ingest import _upsert, convert_price, normalise_gameweek_stat
+from src.data.ingest import _upsert, convert_price, normalise_gameweek_stat
 
 
 def test_convert_price_from_tenths() -> None:

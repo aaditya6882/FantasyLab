@@ -7,11 +7,12 @@ import pathlib
 from dotenv import load_dotenv
 from sqlalchemy import create_engine, text
 
-load_dotenv()
+PROJECT_ROOT = pathlib.Path(__file__).resolve().parents[1]
+load_dotenv(PROJECT_ROOT / ".env")
 engine = create_engine(os.environ["DATABASE_URL"])
 
 SEASON = "2026-27"
-snap = pathlib.Path(sorted(glob.glob("data/raw/*/bootstrap-static.json"))[-1]).parent
+snap = pathlib.Path(sorted(glob.glob(str(PROJECT_ROOT / "data" / "raw" / "*" / "bootstrap-static.json")))[-1]).parent
 print("loading snapshot:", snap)
 
 bootstrap = json.loads((snap / "bootstrap-static.json").read_text(encoding="utf-8"))
