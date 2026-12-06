@@ -27,6 +27,35 @@ against the unrestricted optimum, so the cost of a preference is visible.
 
 Python, Pandas, Scikit-Learn, PostgreSQL, FastAPI, React
 
+## Project structure
+
+```text
+backend/        FastAPI application
+data/raw/       Timestamped raw FPL snapshots
+data/processed/ Cleaned analysis datasets
+jobs/           Scheduled and operational data-fetch scripts
+src/data/       Data cleaning and database ingestion modules
+ml/features/    Feature engineering
+ml/training/    Model training
+notebooks/      Exploratory analysis notebooks
+optimiser/      Squad optimisation
+reports/        Generated figures and reports
+tests/          Automated tests
+docs/           Schema and project documentation
+```
+
+## Run the backend
+
+```powershell
+python -m uvicorn backend.app.main:app --reload
+```
+
+## Run tests
+
+```powershell
+python -m pytest
+```
+
 ## Status
 
 In development. See the project board and milestones for progress.
