@@ -15,7 +15,6 @@ import requests
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 RAW_DIR = PROJECT_ROOT / "data" / "raw"
-PLAYER_DIR = RAW_DIR / "players"
 LOG_DIR = PROJECT_ROOT / "logs"
 LOCK_PATH = LOG_DIR / "fetch_player_histories.lock"
 API_BASE = "https://fantasy.premierleague.com/api"
@@ -104,8 +103,8 @@ def utc_date(now: datetime | None = None) -> date:
 
 
 def history_path(player_id: int, snapshot_date: date) -> Path:
-    """Build the daily player-history path without depending on the working directory."""
-    return PLAYER_DIR / f"{player_id}_{snapshot_date:%Y%m%d}.json"
+    """Build the player-history path within that day's raw snapshot directory."""
+    return RAW_DIR / snapshot_date.isoformat() / "players" / f"{player_id}.json"
 
 
 def fetch_json(
@@ -159,8 +158,8 @@ def get_player_ids(bootstrap: Any) -> list[int]:
 
 def save_history(player_id: int, snapshot_date: date, data: Any) -> Path:
     """Save a player's response once per UTC day; never replace an existing snapshot."""
-    PLAYER_DIR.mkdir(parents=True, exist_ok=True)
     target = history_path(player_id, snapshot_date)
+    target.parent.mkdir(parents=True, exist_ok=True)
     with target.open("x", encoding="utf-8") as snapshot:
         json.dump(data, snapshot, ensure_ascii=False, indent=2)
         snapshot.write("\n")
@@ -211,7 +210,7 @@ def collect_player_histories() -> int:
         skipped,
         failed,
     )
-    return 1 if failed and downloaded == 0 and skipped == 0 else 0
+    return 1 if failed else 0
 
 
 def main() -> int:

@@ -9,9 +9,12 @@ permissions:
   contents: read
 
 jobs:
-  fetch-player-histories:
+  data-pipeline:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 15
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      SEASON: ${{ vars.SEASON || '2026-27' }}
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -21,17 +24,39 @@ jobs:
         with:
           python-version: "3.11"
 
-      - name: Install fetcher dependency
-        run: python -m pip install requests
+      - name: Install project requirements
+        run: python -m pip install -r requirements.txt
 
-      - name: Fetch player histories
-        run: python jobs/fetch_player_histories.py
+      - name: Initialize PostgreSQL schema
+        run: |
+          python - <<'PY'
+          import os
+          from pathlib import Path
 
-      - name: Save snapshots
+          from sqlalchemy import create_engine
+
+          engine = create_engine(os.environ["DATABASE_URL"])
+          connection = engine.raw_connection()
+          try:
+              cursor = connection.cursor()
+              try:
+                  cursor.execute(Path("docs/schema.sql").read_text(encoding="utf-8"))
+                  connection.commit()
+              finally:
+                  cursor.close()
+          finally:
+              connection.close()
+              engine.dispose()
+          PY
+
+      - name: Run data pipeline
+        run: python jobs/run_pipeline.py
+
+      - name: Save raw data snapshots
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: player-histories-${{ github.run_id }}
-          path: data/raw/players/*.json
+          name: fpl-raw-data-${{ github.run_id }}
+          path: data/raw/**/*.json
           if-no-files-found: warn
           retention-days: 90

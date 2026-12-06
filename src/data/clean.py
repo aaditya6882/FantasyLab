@@ -434,9 +434,9 @@ def persist_to_postgres(data: CleanedData, database_url: str) -> None:
         "expected_assists", "price", "minutes_out_of_range", "price_out_of_range",
         "points_out_of_range",
     )
-    fixture_rows = _records_for_database(
-        data.fixtures.rename(columns={"price": "value"}), fixture_columns
-    )
+    fixture_frame = data.fixtures.copy()
+    fixture_frame["value"] = fixture_frame["price"]
+    fixture_rows = _records_for_database(fixture_frame, fixture_columns)
     aggregate_rows = _records_for_database(data.gameweeks, aggregate_columns)
     engine = create_engine(database_url)
     try:

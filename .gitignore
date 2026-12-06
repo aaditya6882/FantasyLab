@@ -2,6 +2,7 @@ __pycache__/
 *.pyc
 .venv/
 .env
+logs/
 node_modules/
 data/raw/
 data/processed/

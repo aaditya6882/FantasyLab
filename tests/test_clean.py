@@ -1,8 +1,28 @@
 from __future__ import annotations
 
 import pandas as pd
+from sqlalchemy import (
+    Boolean,
+    Column,
+    Integer,
+    MetaData,
+    Numeric,
+    PrimaryKeyConstraint,
+    Table,
+    Text,
+    create_engine,
+    select,
+)
 
-from src.data.clean import aggregate_gameweeks, clean_fixture_rows, standardize_name, standardize_position
+from src.data.clean import (
+    CleanedData,
+    QualityReport,
+    aggregate_gameweeks,
+    clean_fixture_rows,
+    persist_to_postgres,
+    standardize_name,
+    standardize_position,
+)
 
 
 PLAYERS = {
@@ -45,6 +65,76 @@ def test_normalizes_names_positions_and_tenths_price() -> None:
     assert bool(cleaned.loc[0, "was_home"])
     assert standardize_name("  Jos\u00e9   Silva ") == "Jos\u00e9 Silva"
     assert standardize_position("GKP") == "GK"
+
+
+def test_persisted_gameweek_value_is_converted_to_millions(tmp_path) -> None:
+    history = row(
+        10,
+        value=156,
+        opponent_team=2,
+        assists=0,
+        clean_sheets=0,
+        goals_conceded=0,
+        saves=0,
+        bonus=0,
+        bps=0,
+        influence=0,
+        creativity=0,
+        threat=0,
+        ict_index=0,
+        expected_assists=0,
+    )
+    cleaned, report = clean_fixture_rows([history], "2026-27", PLAYERS, TEAMS)
+    database_path = tmp_path / "fantasylab.sqlite"
+    metadata = MetaData()
+    gameweek_stats = Table(
+        "gameweek_stats",
+        metadata,
+        Column("season", Text, nullable=False),
+        Column("element_id", Integer, nullable=False),
+        Column("fixture_id", Integer, nullable=False),
+        Column("gameweek", Integer, nullable=False),
+        Column("opponent_team", Integer),
+        Column("was_home", Boolean),
+        Column("minutes", Integer),
+        Column("total_points", Integer),
+        Column("goals_scored", Integer),
+        Column("assists", Integer),
+        Column("clean_sheets", Integer),
+        Column("goals_conceded", Integer),
+        Column("saves", Integer),
+        Column("bonus", Integer),
+        Column("bps", Integer),
+        Column("influence", Numeric),
+        Column("creativity", Numeric),
+        Column("threat", Numeric),
+        Column("ict_index", Numeric),
+        Column("expected_goals", Numeric),
+        Column("expected_assists", Numeric),
+        Column("value", Numeric(4, 2)),
+        Column("minutes_out_of_range", Boolean, nullable=False),
+        Column("price_out_of_range", Boolean, nullable=False),
+        Column("points_out_of_range", Boolean, nullable=False),
+        PrimaryKeyConstraint("season", "element_id", "fixture_id"),
+    )
+    engine = create_engine(f"sqlite:///{database_path}")
+    try:
+        metadata.create_all(engine)
+    finally:
+        engine.dispose()
+
+    persist_to_postgres(
+        CleanedData(cleaned, pd.DataFrame(), report),
+        f"sqlite:///{database_path}",
+    )
+
+    engine = create_engine(f"sqlite:///{database_path}")
+    try:
+        with engine.connect() as connection:
+            persisted_price = connection.scalar(select(gameweek_stats.c.value))
+    finally:
+        engine.dispose()
+    assert float(persisted_price) == 15.6
 
 
 def test_uses_fixture_sides_for_player_team_at_that_match() -> None:

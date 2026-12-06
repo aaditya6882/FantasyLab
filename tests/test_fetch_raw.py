@@ -1,13 +1,12 @@
 from datetime import date, datetime, timedelta, timezone
 from unittest.mock import Mock
 
-import pytest
 import requests
 
 from jobs import fetch_player_histories, fetch_raw
 
 
-def test_snapshot_filename_uses_a_utc_timestamp_and_never_overwrites(
+def test_snapshot_is_saved_in_a_utc_dated_folder_and_can_be_refreshed(
     tmp_path, monkeypatch
 ) -> None:
     monkeypatch.setattr(fetch_raw, "RAW_DIR", tmp_path)
@@ -22,14 +21,15 @@ def test_snapshot_filename_uses_a_utc_timestamp_and_never_overwrites(
     )
     expected_timestamp = "20261130T023500000000Z"
     assert fetch_raw.utc_timestamp(local_time) == expected_timestamp
-    monkeypatch.setattr(fetch_raw, "utc_timestamp", lambda: expected_timestamp)
+    snapshot_date = fetch_raw.utc_date(local_time)
+    monkeypatch.setattr(fetch_raw, "utc_date", lambda: snapshot_date)
 
     snapshot = fetch_raw.save_snapshot("bootstrap-static", {"elements": []})
 
-    assert snapshot.name == f"bootstrap-static_{expected_timestamp}.json"
+    assert snapshot == tmp_path / "2026-11-30" / "bootstrap-static.json"
     assert snapshot.read_text(encoding="utf-8") == '{\n  "elements": []\n}\n'
-    with pytest.raises(FileExistsError):
-        fetch_raw.save_snapshot("bootstrap-static", {"elements": []})
+    fetch_raw.save_snapshot("bootstrap-static", {"elements": [{"id": 42}]})
+    assert '"id": 42' in snapshot.read_text(encoding="utf-8")
 
 
 def test_fetch_retries_a_transient_request_failure(monkeypatch) -> None:
@@ -47,9 +47,31 @@ def test_fetch_retries_a_transient_request_failure(monkeypatch) -> None:
     assert session.get.call_args.kwargs["timeout"] == fetch_raw.REQUEST_TIMEOUT
 
 
-def test_player_history_path_uses_player_id_and_utc_day(tmp_path, monkeypatch) -> None:
-    monkeypatch.setattr(fetch_player_histories, "PLAYER_DIR", tmp_path)
+def test_player_history_path_uses_shared_snapshot_layout(tmp_path, monkeypatch) -> None:
+    monkeypatch.setattr(fetch_player_histories, "RAW_DIR", tmp_path)
 
     path = fetch_player_histories.history_path(42, date(2026, 11, 30))
 
-    assert path == tmp_path / "42_20261130.json"
+    assert path == tmp_path / "2026-11-30" / "players" / "42.json"
+
+
+def test_player_history_partial_failure_returns_nonzero(tmp_path, monkeypatch) -> None:
+    monkeypatch.setattr(fetch_player_histories, "RAW_DIR", tmp_path)
+    monkeypatch.setattr(fetch_player_histories.time, "sleep", lambda _seconds: None)
+    session = Mock()
+    session.headers = Mock()
+    monkeypatch.setattr(fetch_player_histories.requests, "Session", lambda: session)
+
+    def fetch_json(_session, url):
+        if url.endswith("bootstrap-static/"):
+            return {"elements": [{"id": 1}, {"id": 2}]}
+        if url.endswith("element-summary/1/"):
+            return {"history": []}
+        raise requests.ConnectionError("temporary API failure")
+
+    monkeypatch.setattr(fetch_player_histories, "fetch_json", fetch_json)
+
+    result = fetch_player_histories.collect_player_histories()
+
+    assert result == 1
+    assert (tmp_path / fetch_player_histories.utc_date().isoformat() / "players" / "1.json").exists()
