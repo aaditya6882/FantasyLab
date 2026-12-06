@@ -33,8 +33,8 @@ Python, Pandas, Scikit-Learn, PostgreSQL, FastAPI, React
 backend/        FastAPI application
 data/raw/       Timestamped raw FPL snapshots
 data/processed/ Cleaned analysis datasets
-jobs/           Scheduled and operational data-fetch scripts
-src/data/       Data cleaning and database ingestion modules
+jobs/           Raw-data fetch and database-load scripts
+src/data/       Data cleaning and reusable database-ingestion modules
 ml/features/    Feature engineering
 ml/training/    Model training
 notebooks/      Exploratory analysis notebooks

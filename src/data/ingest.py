@@ -35,7 +35,7 @@ from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 from sqlalchemy.engine import Connection
 
 LOGGER = logging.getLogger("fantasylab.ingest")
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 RAW_DIR = ROOT / "data" / "raw"
 SEASON_PATTERN = re.compile(r"^\d{4}-\d{2,4}$")
 MISSING_VALUES = {"", "-", "nan", "none", "null", "na", "n/a"}
