@@ -241,8 +241,9 @@ def clean_fixture_rows(
             "retained as missing; no default or zero imputation was applied",
         )
 
+    assert isinstance(frame, pd.DataFrame)
     key = ["season", "element_id", "gameweek", "fixture_id"]
-    duplicate_mask = frame.duplicated(key, keep="first")
+    duplicate_mask = frame.duplicated(subset=key, keep="first")
     quality.record("duplicate_fixture_rows", int(duplicate_mask.sum()), f"dropped duplicate keys {tuple(key)}")
     frame = frame.loc[~duplicate_mask].copy()
 
