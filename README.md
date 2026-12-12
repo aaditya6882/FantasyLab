@@ -18,14 +18,43 @@ against the unrestricted optimum, so the cost of a preference is visible.
 
 - Historical FPL data ingestion and cleaning
 - Player points prediction with uncertainty
-- Squad and transfer optimisation (PuLP)
+- Squad and transfer optimisation
 - Player lock / exclusion with opportunity-cost analysis
 - Natural-language explanations of recommendations
 - Back-testing against baseline strategies
 
 ## Tech stack
 
-Python, Pandas, Scikit-Learn, PuLP, PostgreSQL, FastAPI, React
+Python, Pandas, Scikit-Learn, PostgreSQL, FastAPI, React
+
+## Project structure
+
+```text
+backend/        FastAPI application
+data/raw/       Timestamped raw FPL snapshots
+data/processed/ Cleaned analysis datasets
+jobs/           Raw-data fetch and database-load scripts
+src/data/       Data cleaning and reusable database-ingestion modules
+ml/features/    Feature engineering
+ml/training/    Model training
+notebooks/      Exploratory analysis notebooks
+optimiser/      Squad optimisation
+reports/        Generated figures and reports
+tests/          Automated tests
+docs/           Schema and project documentation
+```
+
+## Run the backend
+
+```powershell
+python -m uvicorn backend.app.main:app --reload
+```
+
+## Run tests
+
+```powershell
+python -m pytest
+```
 
 ## Status
 

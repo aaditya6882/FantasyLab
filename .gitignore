@@ -2,6 +2,10 @@ __pycache__/
 *.pyc
 .venv/
 .env
+.env.*
+pgdata/
+postgres_data/
+logs/
 node_modules/
 data/raw/
 data/processed/
