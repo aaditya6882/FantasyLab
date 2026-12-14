@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import argparse
 import importlib
 import logging
 import os
@@ -138,8 +139,16 @@ def start_backend(host: str = "127.0.0.1", port: int = 8000) -> None:
     uvicorn.run("backend.app.main:app", host=host, port=port, reload=False)
 
 
-def main() -> int:
-    """Run environment checks, DB init, FPL data pipeline, and start the backend."""
+def main(argv: Sequence[str] | None = None) -> int:
+    """Run environment checks, DB init, optional data refresh, and start the backend."""
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--refresh-data",
+        action="store_true",
+        help="Run the FPL data collection pipeline before starting the backend",
+    )
+    args = parser.parse_args(argv)
+
     configure_logging()
     try:
         LOGGER.info("Checking Python environment and dependencies...")
@@ -151,14 +160,15 @@ def main() -> int:
         LOGGER.info("Verifying PostgreSQL connection and schema...")
         verify_and_init_database(database_url)
 
-        LOGGER.info("Running FPL data pipeline for season %s...", season)
-        pipeline_exit = run_pipeline.main(["--season", season])
-        if pipeline_exit != 0:
-            LOGGER.error(
-                "Data pipeline failed with exit code %d; backend will not start.",
-                pipeline_exit,
-            )
-            return pipeline_exit
+        if args.refresh_data:
+            LOGGER.info("Running FPL data pipeline for season %s...", season)
+            pipeline_exit = run_pipeline.main(["--season", season])
+            if pipeline_exit != 0:
+                LOGGER.error(
+                    "Data pipeline failed with exit code %d; backend will not start.",
+                    pipeline_exit,
+                )
+                return pipeline_exit
 
         start_backend()
         return 0

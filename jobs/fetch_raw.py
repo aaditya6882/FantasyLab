@@ -160,19 +160,51 @@ def save_snapshot(name: str, data: Any) -> Path:
     return target
 
 
+def save_event_live(event_id: int, data: Any) -> Path:
+    """Save one gameweek's event-live JSON into today's raw snapshot directory."""
+    snapshot_dir = RAW_DIR / utc_date().isoformat()
+    snapshot_dir.mkdir(parents=True, exist_ok=True)
+    target = snapshot_dir / f"event-live-{event_id}.json"
+    target.write_text(
+        json.dumps(data, ensure_ascii=False, indent=2) + "\n",
+        encoding="utf-8",
+    )
+    logger.info("Saved event-live snapshot: %s", target)
+    return target
+
+
 def collect_snapshots() -> int:
-    """Fetch bootstrap and fixtures; return non-zero if either snapshot fails."""
+    """Fetch bootstrap, fixtures, and finished/current event-live snapshots."""
     session = requests.Session()
     session.headers.update({"User-Agent": USER_AGENT})
     failures = 0
+    bootstrap_data: Any = None
     try:
         for name, endpoint in SNAPSHOT_ENDPOINTS.items():
             try:
                 data = fetch_json(session, f"{API_BASE}/{endpoint}")
                 save_snapshot(name, data)
+                if name == "bootstrap-static":
+                    bootstrap_data = data
             except (requests.RequestException, RuntimeError, OSError, ValueError):
                 failures += 1
                 logger.exception("Failed to collect %s", name)
+
+        if isinstance(bootstrap_data, dict):
+            events = [
+                int(ev["id"])
+                for ev in bootstrap_data.get("events", [])
+                if isinstance(ev, dict)
+                and ev.get("id") is not None
+                and (ev.get("finished") or ev.get("is_current"))
+            ]
+            for event_id in events:
+                try:
+                    live_data = fetch_json(session, f"{API_BASE}/event/{event_id}/live/")
+                    save_event_live(event_id, live_data)
+                except (requests.RequestException, RuntimeError, OSError, ValueError):
+                    failures += 1
+                    logger.exception("Failed to collect event-live-%s", event_id)
     finally:
         session.close()
     return 1 if failures else 0
