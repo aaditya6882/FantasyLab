@@ -4,9 +4,14 @@ from __future__ import annotations
 
 from pathlib import Path
 import re
+import sys
 
 import numpy as np
 import pandas as pd
+
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
+if str(PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(PROJECT_ROOT))
 
 from src.data.history.harmonise import read_csv_with_fallback
 
@@ -22,6 +27,10 @@ STAT_PREFIXES = {
     "expected_goal_involvements": ("xgi", (3, 5)),
     "ict_index": ("ict", (3, 5)),
     "bps": ("bps", (3, 5)),
+    "price": ("price", (3, 5)),
+    "starts": ("starts", (3, 5)),
+    "selected": ("selected", (3, 5)),
+    "transfers_balance": ("transfers_balance", (3, 5)),
 }
 
 
@@ -34,11 +43,13 @@ def prepare_season(season_dir: Path) -> pd.DataFrame | None:
 
     season = season_dir.name
     gw_df = read_csv_with_fallback(gw_path, season=season)
+    df = gw_df.copy()
+    df["season"] = season
     players_df = read_csv_with_fallback(players_path)[["id", "code", "element_type"]].rename(
         columns={"id": "element", "code": "player_code"}
     )
 
-    df = gw_df.merge(players_df, on="element", how="left")
+    df = df.merge(players_df, on="element", how="left")
     df["kickoff_time"] = pd.to_datetime(df["kickoff_time"], utc=True, errors="coerce")
     df = df.dropna(subset=["kickoff_time", "player_code"]).copy()
 
@@ -59,7 +70,8 @@ def prepare_season(season_dir: Path) -> pd.DataFrame | None:
     for col in (
         "total_points", "minutes", "expected_goals", "expected_assists",
         "expected_goal_involvements", "expected_goals_conceded", "ict_index", "bps",
-        "opponent_team", "fixture", "round",
+        "opponent_team", "fixture", "round", "starts", "selected",
+        "transfers_in", "transfers_out", "transfers_balance",
     ):
         df[col] = pd.to_numeric(df[col], errors="coerce") if col in df.columns else np.nan
 
@@ -120,22 +132,43 @@ def prepare_season(season_dir: Path) -> pd.DataFrame | None:
             ["team_id", "fixture", "opp_goals_scored_mean_5", "opp_goals_conceded_mean_5", "opp_xgc_mean_5"]
         ].rename(columns={"team_id": "opponent_team"})
         df = df.merge(opp_features, on=["opponent_team", "fixture"], how="left")
+
+        df["team_id"] = np.where(
+            df["was_home"] == 1,
+            df["fixture"].map(fix_home_map),
+            df["fixture"].map(fix_away_map),
+        )
+        own_features = team_matches[
+            ["team_id", "fixture", "opp_goals_scored_mean_5", "opp_goals_conceded_mean_5", "opp_xgc_mean_5"]
+        ].rename(
+            columns={
+                "opp_goals_scored_mean_5": "team_goals_scored_mean_5",
+                "opp_goals_conceded_mean_5": "team_goals_conceded_mean_5",
+                "opp_xgc_mean_5": "team_xgc_mean_5",
+            }
+        )
+        df = df.merge(own_features, on=["team_id", "fixture"], how="left")
     else:
         for col in ("fdr", "opp_fdr", "opp_goals_scored_mean_5", "opp_goals_conceded_mean_5", "opp_xgc_mean_5"):
+            df[col] = np.nan
+        df["team_id"] = np.nan
+        for col in ("team_goals_scored_mean_5", "team_goals_conceded_mean_5", "team_xgc_mean_5"):
             df[col] = np.nan
 
     keep_cols = [
         "season", "player_code", "element", "name", "position", "round", "fixture",
-        "kickoff_time", "opponent_team", "was_home", "is_dgw", "price",
+        "kickoff_time", "team_id", "opponent_team", "was_home", "is_dgw", "price",
         "fdr", "opp_fdr", "opp_goals_scored_mean_5", "opp_goals_conceded_mean_5", "opp_xgc_mean_5",
+        "team_goals_scored_mean_5", "team_goals_conceded_mean_5", "team_xgc_mean_5",
         "minutes", "total_points", "expected_goals", "expected_assists",
         "expected_goal_involvements", "expected_goals_conceded", "ict_index", "bps",
+        "starts", "selected", "transfers_in", "transfers_out", "transfers_balance",
     ]
     return df[[c for c in keep_cols if c in df.columns]]
 
 
 def build_all_features(raw_root: Path = RAW_ROOT) -> pd.DataFrame:
-    """Combine all seasons and compute cross-season strictly lagged player features."""
+    """Combine all seasons and compute season-local strictly lagged player features."""
     season_dirs = sorted(
         d for d in raw_root.iterdir() if d.is_dir() and SEASON_RE.match(d.name)
     )
@@ -146,25 +179,44 @@ def build_all_features(raw_root: Path = RAW_ROOT) -> pd.DataFrame:
             print(f"Prepared {s_dir.name}: {len(prepared)} rows")
             frames.append(prepared)
 
+    if not frames:
+        raise ValueError(f"No feature-ready season directories found under {raw_root}")
+
     df = pd.concat(frames, ignore_index=True)
     df = df.sort_values(["player_code", "kickoff_time", "fixture"]).reset_index(drop=True)
 
-    df["history_len"] = df.groupby("player_code").cumcount()
+    player_group = ["season", "player_code"]
+    df["history_len"] = df.groupby(player_group).cumcount()
 
     for src_col, (prefix, windows) in STAT_PREFIXES.items():
-        shifted = df.groupby("player_code")[src_col].shift(1)
+        if src_col not in df.columns:
+            df[src_col] = np.nan
+        shifted = df.groupby(player_group, sort=False)[src_col].shift(1)
         for w in windows:
             df[f"{prefix}_mean_{w}"] = (
-                shifted.groupby(df["player_code"])
+                shifted.groupby([df["season"], df["player_code"]], sort=False)
                 .rolling(window=w, min_periods=1)
                 .mean()
-                .reset_index(level=0, drop=True)
+                .reset_index(level=[0, 1], drop=True)
             )
 
-    # Leakage test on 200 random rows with history_len >= 5
-    eligible = df[df["history_len"] >= 5].sample(n=200, random_state=42)
+    df["started_last_game"] = df.groupby(player_group, sort=False)["starts"].shift(1)
+    df["minutes_last_game"] = df.groupby(player_group, sort=False)["minutes"].shift(1)
+    df["points_per_minute_last_game"] = (
+        df.groupby(player_group, sort=False)["total_points"].shift(1)
+        .div(df.groupby(player_group, sort=False)["minutes"].shift(1).replace(0, np.nan))
+    )
+
+    # Leakage test on up to 200 eligible rows within the same season.
+    eligible = df[df["history_len"] >= 5]
+    if len(eligible) > 200:
+        eligible = eligible.sample(n=200, random_state=42)
     for idx, row in eligible.iterrows():
-        p_rows = df[(df["player_code"] == row["player_code"]) & (df.index < idx)]
+        p_rows = df[
+            (df["season"] == row["season"])
+            & (df["player_code"] == row["player_code"])
+            & (df.index < idx)
+        ]
         assert np.isclose(row["points_mean_5"], p_rows["total_points"].tail(5).mean()), f"Points leakage at {idx}"
         assert np.isclose(row["minutes_mean_5"], p_rows["minutes"].tail(5).mean()), f"Minutes leakage at {idx}"
     print("Multi-season leakage test passed")

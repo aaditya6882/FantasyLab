@@ -97,6 +97,13 @@ def main(argv: Sequence[str] | None = None) -> int:
         if not run_step(name, command):
             return 1
 
+    feature_command = [
+        python,
+        str(PROJECT_ROOT / "ml" / "features" / "build_multi_season_features.py"),
+    ]
+    if not run_step("build leakage-safe multi-season features", feature_command):
+        return 1
+
     LOGGER.info("Pipeline completed successfully for %s", snapshot_dir)
     return 0
 
