@@ -56,6 +56,21 @@ python -m uvicorn backend.app.main:app --reload
 python -m pytest
 ```
 
+## Train the first points model
+
+The training script tunes a gradient-boosting model on an earlier full season,
+then tests the tuned model on the newest complete season. It also compares the
+result with a five-match rolling-points baseline. Features use pre-match context
+and past player form.
+
+```powershell
+python -m ml.training.train_regressor
+```
+
+The trained model and evaluation metrics are saved under
+`ml/training/artifacts/`. Use `--test-season` to choose a specific held-out
+season or `--data` to provide another feature parquet file.
+
 ## Status
 
 In development. See the project board and milestones for progress.

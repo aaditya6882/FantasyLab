@@ -3,6 +3,7 @@ psycopg2-binary>=2.9
 pytest>=8.0
 requests>=2.31
 pandas>=2.0
+scikit-learn>=1.4
 matplotlib>=3.7
 pyarrow>=14.0
 fastapi>=0.115
