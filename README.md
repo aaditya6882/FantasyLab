@@ -71,6 +71,30 @@ The trained model and evaluation metrics are saved under
 `ml/training/artifacts/`. Use `--test-season` to choose a specific held-out
 season or `--data` to provide another feature parquet file.
 
+## Leakage-safe walk-forward prediction
+
+The expanded pipeline in `ml/prediction/` loads the 2022-23 through 2025-26
+`merged_gw.csv` and `players_raw.csv` files, maps season-local element IDs to
+the stable player `code`, removes assistant managers, and collapses double
+gameweeks. It tunes Ridge, Random Forest, and HistGradientBoosting settings on
+2024-25 with chronological four-gameweek refits, then tests on 2025-26 with
+the same refit schedule. It compares each model with a last-five-gameweek
+points baseline and estimates a 10th-to-90th percentile interval.
+
+Player form features are shifted by one player-gameweek before rolling. Team
+opponent strength uses each opponent's previous five gameweeks, never the
+current game's results. For 2022-23 and 2023-24, which lack per-gameweek starts
+in the merged file, starts are approximated as 60 or more minutes.
+
+```powershell
+python -m ml.prediction.evaluation
+```
+
+The command writes optimizer-ready expected points and interval bounds to
+`ml/training/artifacts/predictions_2025-26.csv`; per-gameweek metrics and
+validation details are written beside it. These are historical 2025-26
+walk-forward predictions, not forecasts for an upcoming 2026-27 deadline.
+
 ## Status
 
 In development. See the project board and milestones for progress.

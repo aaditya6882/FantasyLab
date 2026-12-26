@@ -8,7 +8,7 @@ import joblib
 import numpy as np
 import pandas as pd
 from sklearn.ensemble import HistGradientBoostingRegressor
-from sklearn.metrics import mean_absolute_error
+from sklearn.metrics import mean_absolute_error, r2_score
 from sklearn.model_selection import GridSearchCV, PredefinedSplit
 
 
@@ -77,6 +77,8 @@ def train(data_path=DATA_PATH, output_dir=OUTPUT_DIR, test_season=None):
         "validation_mae": float(-search.best_score_),
         "test_mae": float(mean_absolute_error(test_data[TARGET], predictions)),
         "baseline_mae": float(mean_absolute_error(test_data[TARGET], baseline)),
+        "test_r2": float(r2_score(test_data[TARGET], predictions)),
+        "baseline_r2": float(r2_score(test_data[TARGET], baseline)),
     }
 
     output_dir.mkdir(parents=True, exist_ok=True)
