@@ -8,7 +8,7 @@ import pandas as pd
 from dotenv import load_dotenv
 from sqlalchemy import create_engine
 
-VAL_SEASON, TEST_SEASON = "2024-25", "2025-26"
+VAL_SEASON, TEST_SEASON = "2025-26", "2026-27"
 OUT_PATH = Path("reports/baseline_metrics.csv")
 
 QUERY = """
