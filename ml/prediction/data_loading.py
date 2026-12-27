@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pandas as pd
 
-SEASONS = ("2022-23", "2023-24", "2024-25", "2025-26")
+SEASONS = ("2022-23", "2023-24", "2024-25", "2025-26", "2026-27")
 
 
 @dataclass

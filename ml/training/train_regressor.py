@@ -22,6 +22,52 @@ FEATURES = [
 ]
 
 
+def train_current_season(
+    data_path=DATA_PATH,
+    output_dir=OUTPUT_DIR,
+    target_season=None,
+):
+    """Fit the points regressor on all available data for deployment."""
+    data = pd.read_parquet(data_path)
+    data = data.dropna(subset=[TARGET])
+    features = [name for name in FEATURES if name in data.columns]
+    if not features or "points_mean_5" not in features:
+        raise ValueError("Dataset is missing the model features")
+
+    seasons = sorted(data["season"].astype(str).unique())
+    target = str(target_season) if target_season is not None else (seasons[-1] if seasons else None)
+    if target is None:
+        raise ValueError("Dataset has no season data")
+
+    fit_data = data[data["season"].astype(str) <= target].copy()
+    if fit_data.empty:
+        raise ValueError(f"No training rows found through {target}")
+
+    estimator = HistGradientBoostingRegressor(
+        learning_rate=0.05,
+        max_iter=200,
+        max_leaf_nodes=31,
+        random_state=42,
+    )
+    estimator.fit(fit_data[features], fit_data[TARGET])
+
+    output_dir.mkdir(parents=True, exist_ok=True)
+    joblib.dump(estimator, output_dir / "points_regressor.joblib")
+    metadata = {
+        "target_season": target,
+        "training_seasons": sorted(fit_data["season"].astype(str).unique()),
+        "training_rows": int(len(fit_data)),
+        "features": features,
+        "parameters": {
+            "learning_rate": 0.05,
+            "max_iter": 200,
+            "max_leaf_nodes": 31,
+        },
+    }
+    (output_dir / "current_model.json").write_text(json.dumps(metadata, indent=2) + "\n")
+    return metadata
+
+
 def split_by_season(data, test_season=None):
     """Keep the newest complete season for testing."""
     data = data.dropna(subset=[TARGET])
@@ -92,5 +138,17 @@ if __name__ == "__main__":
     parser.add_argument("--data", type=Path, default=DATA_PATH)
     parser.add_argument("--output-dir", type=Path, default=OUTPUT_DIR)
     parser.add_argument("--test-season")
+    parser.add_argument(
+        "--target-season",
+        help="Fit a deployable model on all available seasons through this season",
+    )
     args = parser.parse_args()
-    print(json.dumps(train(args.data, args.output_dir, args.test_season), indent=2))
+    if args.target_season:
+        print(
+            json.dumps(
+                train_current_season(args.data, args.output_dir, args.target_season),
+                indent=2,
+            )
+        )
+    else:
+        print(json.dumps(train(args.data, args.output_dir, args.test_season), indent=2))

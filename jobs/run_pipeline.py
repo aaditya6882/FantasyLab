@@ -104,6 +104,27 @@ def main(argv: Sequence[str] | None = None) -> int:
     if not run_step("build leakage-safe multi-season features", feature_command):
         return 1
 
+    evaluation_command = [
+        python,
+        "-m",
+        "ml.prediction.evaluation",
+        "--target-season",
+        args.season,
+    ]
+    if not run_step("train and evaluate current-season ML model", evaluation_command):
+        return 1
+
+    current_model_command = [
+        python,
+        str(PROJECT_ROOT / "ml" / "training" / "train_regressor.py"),
+        "--output-dir",
+        str(PROJECT_ROOT / "ml" / "training" / "artifacts"),
+        "--target-season",
+        args.season,
+    ]
+    if not run_step("fit deployable model for current season", current_model_command):
+        return 1
+
     LOGGER.info("Pipeline completed successfully for %s", snapshot_dir)
     return 0
 

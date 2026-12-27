@@ -5,6 +5,11 @@ from __future__ import annotations
 import argparse
 import json
 from pathlib import Path
+import sys
+
+ROOT = Path(__file__).resolve().parents[2]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
 
 import numpy as np
 import pandas as pd
@@ -20,11 +25,10 @@ from ml.prediction.training import (
     tune_on_season,
 )
 
-ROOT = Path(__file__).resolve().parents[2]
 RAW_ROOT = ROOT / "data" / "raw"
 OUTPUT_DIR = ROOT / "ml" / "training" / "artifacts"
-TARGET_SEASON = "2025-26"
-VALIDATION_SEASON = "2024-25"
+TARGET_SEASON = "2026-27"
+VALIDATION_SEASON = "2025-26"
 
 
 def _json_safe(value):
@@ -143,19 +147,31 @@ def metrics_by_gameweek(
 def run_evaluation(
     raw_root: Path = RAW_ROOT,
     output_dir: Path = OUTPUT_DIR,
+    target_season: str | None = None,
+    validation_season: str | None = None,
 ) -> dict:
-    """Run the specified 2024-25 tuning and 2025-26 walk-forward evaluation."""
+    """Tune on a previous season and walk-forward test the current season."""
     seasons = load_seasons(raw_root)
     features = build_features(seasons)
-    parameters, validation_mae = tune_on_season(features, VALIDATION_SEASON)
+    available_seasons = sorted(features["season"].dropna().astype(str).unique())
+    if not available_seasons:
+        raise ValueError("No season data could be loaded")
+    target = target_season or available_seasons[-1]
+    validation = validation_season
+    if validation is None:
+        earlier = [season for season in available_seasons if season < target]
+        if not earlier:
+            raise ValueError(f"Need an earlier season before {target}")
+        validation = earlier[-1]
+    parameters, validation_mae = tune_on_season(features, validation)
     selected_model = min(validation_mae, key=validation_mae.get)
-    predictions, _ = walk_forward_predict(features, TARGET_SEASON, parameters)
+    predictions, _ = walk_forward_predict(features, target, parameters)
     metrics = metrics_by_gameweek(predictions, selected_model)
 
     output_dir.mkdir(parents=True, exist_ok=True)
-    prediction_path = output_dir / "predictions_2025-26.csv"
-    metric_path = output_dir / "evaluation_2025-26.csv"
-    summary_path = output_dir / "summary_2025-26.json"
+    prediction_path = output_dir / f"predictions_{target}.csv"
+    metric_path = output_dir / f"evaluation_{target}.csv"
+    summary_path = output_dir / f"summary_{target}.json"
     final = predictions[
         [
             "season", "round", "player_code", "name", "position",
@@ -174,8 +190,8 @@ def run_evaluation(
     metrics.to_csv(metric_path, index=False)
 
     summary = {
-        "validation_season": VALIDATION_SEASON,
-        "test_season": TARGET_SEASON,
+        "validation_season": validation,
+        "test_season": target,
         "validation_mae": validation_mae,
         "selected_expected_points_model": selected_model,
         "best_parameters": parameters,
@@ -226,8 +242,20 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--raw-root", type=Path, default=RAW_ROOT)
     parser.add_argument("--output-dir", type=Path, default=OUTPUT_DIR)
+    parser.add_argument("--target-season", default=None)
+    parser.add_argument("--validation-season", default=None)
     args = parser.parse_args()
-    print(json.dumps(run_evaluation(args.raw_root, args.output_dir), indent=2))
+    print(
+        json.dumps(
+            run_evaluation(
+                args.raw_root,
+                args.output_dir,
+                args.target_season,
+                args.validation_season,
+            ),
+            indent=2,
+        )
+    )
 
 
 if __name__ == "__main__":
