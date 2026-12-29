@@ -45,6 +45,21 @@ python -m scripts.run_pipeline --season 2026-27
 python -m uvicorn src.app.main:app --reload
 ```
 
+## Run the frontend
+
+With the backend running, start the React prediction dashboard in a second
+terminal:
+
+```powershell
+cd frontend
+npm install
+npm run dev
+```
+
+The dashboard reads player forecasts from `GET /predictions`; the Vite
+development server proxies this request to the backend. Set
+`VITE_API_BASE_URL` when the API is hosted at a different base URL.
+
 ## Run tests
 
 ```powershell
