@@ -1,10 +1,10 @@
 from types import SimpleNamespace
 
-from jobs import run_pipeline
+from scripts import run_pipeline
 
 
 def test_pipeline_stops_after_first_failed_step(monkeypatch, caplog) -> None:
-    monkeypatch.setattr(run_pipeline, "load_dotenv", lambda *_args: None)
+    monkeypatch.setattr(run_pipeline, "load_environment", lambda *_args: None)
     monkeypatch.setenv("DATABASE_URL", "sqlite:///test.sqlite")
     calls = []
 

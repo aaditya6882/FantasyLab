@@ -12,7 +12,10 @@ from pathlib import Path
 from typing import Any, Mapping, Sequence
 
 import pandas as pd
-from sqlalchemy import create_engine, text
+from sqlalchemy import text
+
+from src.core.logging import configure_logging
+from src.db.connection import create_database_engine
 
 
 LOGGER = logging.getLogger("fantasylab.clean")
@@ -406,12 +409,12 @@ def write_quality_report(data: CleanedData, path: Path) -> None:
             "",
             "## PostgreSQL",
             "",
-            "The reusable PostgreSQL writer targets the `docs/schema.sql` tables. No database URL was available, so persistence was not run in this environment.",
-            "For an existing database created from the earlier schema, apply [migration 001](./migrations/001_player_gameweek_stats.sql) once before writing; it converts stored tenths to £m and adds range flags and the aggregate table.",
+            "The reusable PostgreSQL writer targets the `src/db/schema.sql` tables. No database URL was available, so persistence was not run in this environment.",
+            "For an existing database created from the earlier schema, apply [migration 001](../src/db/migrations/001_player_gameweek_stats.sql) once before writing; it converts stored tenths to £m and adds range flags and the aggregate table.",
             "",
             "## Reproduction",
             "",
-            "From the repository root, run `python src/data/clean.py --snapshot data/raw/2026-11-27 --season 2026-27`. This writes `data/processed/gameweek_fixtures.parquet` and `data/processed/player_gameweeks.parquet`. Set `DATABASE_URL` locally to enable PostgreSQL upserts; do not put credentials in the repository.",
+            "From the repository root, run `python -m src.data.clean --snapshot data/raw/2026-11-27 --season 2026-27`. This writes `data/processed/gameweek_fixtures.parquet` and `data/processed/player_gameweeks.parquet`. Set `DATABASE_URL` locally to enable PostgreSQL upserts; do not put credentials in the repository.",
             "",
         ]
     )
@@ -420,7 +423,7 @@ def write_quality_report(data: CleanedData, path: Path) -> None:
 
 
 def persist_to_postgres(data: CleanedData, database_url: str) -> None:
-    """Upsert cleaned rows into tables defined in docs/schema.sql."""
+    """Upsert cleaned rows into tables defined in src/db/schema.sql."""
     fixture_columns = (
         "season", "element_id", "fixture_id", "gameweek", "opponent_team", "was_home",
         "minutes", "total_points", "goals_scored", "assists", "clean_sheets",
@@ -439,7 +442,7 @@ def persist_to_postgres(data: CleanedData, database_url: str) -> None:
     fixture_frame["value"] = fixture_frame["price"]
     fixture_rows = _records_for_database(fixture_frame, fixture_columns)
     aggregate_rows = _records_for_database(data.gameweeks, aggregate_columns)
-    engine = create_engine(database_url)
+    engine = create_database_engine(database_url)
     try:
         with engine.begin() as connection:
             _upsert_rows(
@@ -524,5 +527,5 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    logging.basicConfig(level=logging.INFO)
+    configure_logging()
     main()

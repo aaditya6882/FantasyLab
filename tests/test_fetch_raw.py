@@ -3,13 +3,14 @@ from unittest.mock import Mock
 
 import requests
 
-from jobs import fetch_player_histories, fetch_raw
+from src.data import fetch
+from src.data.collection import fetch_player_histories
 
 
 def test_snapshot_is_saved_in_a_utc_dated_folder_and_can_be_refreshed(
     tmp_path, monkeypatch
 ) -> None:
-    monkeypatch.setattr(fetch_raw, "RAW_DIR", tmp_path)
+    monkeypatch.setattr(fetch, "RAW_DIR", tmp_path)
     local_time = datetime(
         2026,
         11,
@@ -20,15 +21,15 @@ def test_snapshot_is_saved_in_a_utc_dated_folder_and_can_be_refreshed(
         tzinfo=timezone(timedelta(hours=5, minutes=45)),
     )
     expected_timestamp = "20261130T023500000000Z"
-    assert fetch_raw.utc_timestamp(local_time) == expected_timestamp
-    snapshot_date = fetch_raw.utc_date(local_time)
-    monkeypatch.setattr(fetch_raw, "utc_date", lambda: snapshot_date)
+    assert fetch.utc_timestamp(local_time) == expected_timestamp
+    snapshot_date = fetch.utc_date(local_time)
+    monkeypatch.setattr(fetch, "utc_date", lambda: snapshot_date)
 
-    snapshot = fetch_raw.save_snapshot("bootstrap-static", {"elements": []})
+    snapshot = fetch.save_snapshot("bootstrap-static", {"elements": []})
 
     assert snapshot == tmp_path / "2026-11-30" / "bootstrap-static.json"
     assert snapshot.read_text(encoding="utf-8") == '{\n  "elements": []\n}\n'
-    fetch_raw.save_snapshot("bootstrap-static", {"elements": [{"id": 42}]})
+    fetch.save_snapshot("bootstrap-static", {"elements": [{"id": 42}]})
     assert '"id": 42' in snapshot.read_text(encoding="utf-8")
 
 
@@ -38,13 +39,13 @@ def test_fetch_retries_a_transient_request_failure(monkeypatch) -> None:
     response.json.return_value = {"ok": True}
     session = Mock()
     session.get.side_effect = [requests.ConnectionError("temporary"), response]
-    monkeypatch.setattr(fetch_raw.time, "sleep", lambda _seconds: None)
+    monkeypatch.setattr(fetch.time, "sleep", lambda _seconds: None)
 
-    result = fetch_raw.fetch_json(session, "https://example.test/data", attempts=2)
+    result = fetch.fetch_json(session, "https://example.test/data", attempts=2)
 
     assert result == {"ok": True}
     assert session.get.call_count == 2
-    assert session.get.call_args.kwargs["timeout"] == fetch_raw.REQUEST_TIMEOUT
+    assert session.get.call_args.kwargs["timeout"] == fetch.REQUEST_TIMEOUT
 
 
 def test_player_history_path_uses_shared_snapshot_layout(tmp_path, monkeypatch) -> None:

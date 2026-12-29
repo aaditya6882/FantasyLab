@@ -13,7 +13,7 @@ from sqlalchemy import (
     select,
 )
 
-from jobs.load_db import load_snapshot
+from src.data.load import load_snapshot
 
 
 def test_load_snapshot_twice_keeps_database_row_counts_unchanged(tmp_path) -> None:

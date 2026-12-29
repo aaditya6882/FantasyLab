@@ -6,7 +6,7 @@ from unittest.mock import MagicMock
 import pandas as pd
 import pytest
 
-from src.data.collect_history import (
+from src.data.collection.collect import (
     harmonise_merged_gw,
     parse_season_folders,
     read_csv_with_fallback,

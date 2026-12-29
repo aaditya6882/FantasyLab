@@ -25,7 +25,7 @@ jobs:
           python-version: "3.11"
 
       - name: Install project requirements
-        run: python -m pip install -r requirements.txt
+        run: python -m pip install -e ".[dev]"
 
       - name: Initialize PostgreSQL schema
         run: |
@@ -40,7 +40,7 @@ jobs:
           try:
               cursor = connection.cursor()
               try:
-                  cursor.execute(Path("docs/schema.sql").read_text(encoding="utf-8"))
+                  cursor.execute(Path("src/db/schema.sql").read_text(encoding="utf-8"))
                   connection.commit()
               finally:
                   cursor.close()
@@ -50,7 +50,7 @@ jobs:
           PY
 
       - name: Run data pipeline
-        run: python jobs/run_pipeline.py
+        run: python -m scripts.run_pipeline
 
       - name: Save raw data snapshots
         if: always()

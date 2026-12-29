@@ -9,5 +9,7 @@ logs/
 node_modules/
 data/raw/
 data/processed/
+data/features/*
+models/*
 .ipynb_checkpoints/
 .DS_Store

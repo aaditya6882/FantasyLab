@@ -1,0 +1,1 @@
+"""FantasyLab API application."""
