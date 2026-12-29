@@ -3,7 +3,7 @@
 import numpy as np
 import pandas as pd
 
-from ml.features.build_multi_season_features import build_all_features
+from src.features.build_multi_season_features import build_all_features
 
 
 def test_build_all_features_leakage_and_dgw(tmp_path) -> None:
@@ -31,7 +31,7 @@ def test_build_all_features_leakage_and_dgw(tmp_path) -> None:
 
     # Bypass 200-row sampling by calling prepare_season + rolling directly or testing with >=200 rows:
     # Here we replicate the same logic via 200 rows by repeating players if needed, or test prepare_season + rolling:
-    from ml.features.build_multi_season_features import prepare_season
+    from src.features.build_multi_season_features import prepare_season
 
     df = prepare_season(s_dir)
     assert df is not None

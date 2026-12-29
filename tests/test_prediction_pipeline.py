@@ -2,8 +2,8 @@
 
 import pandas as pd
 
-from ml.prediction.data_loading import load_seasons
-from ml.prediction.features import build_features
+from src.ml.data_loading import load_seasons
+from src.ml.preprocessing import build_features
 
 
 def _write_season(root, points) -> None:

@@ -27,27 +27,22 @@ against the unrestricted optimum, so the cost of a preference is visible.
 
 Python, Pandas, Scikit-Learn, PostgreSQL, FastAPI, React
 
-## Project structure
+Install dependencies and development tools with:
 
-```text
-backend/        FastAPI application
-data/raw/       Timestamped raw FPL snapshots
-data/processed/ Cleaned analysis datasets
-jobs/           Raw-data fetch and database-load scripts
-src/data/       Data cleaning and reusable database-ingestion modules
-ml/features/    Feature engineering
-ml/training/    Model training
-notebooks/      Exploratory analysis notebooks
-optimiser/      Squad optimisation
-reports/        Generated figures and reports
-tests/          Automated tests
-docs/           Schema and project documentation
+```powershell
+python -m pip install -e ".[dev]"
+```
+
+Run the end-to-end data workflow with:
+
+```powershell
+python -m scripts.run_pipeline --season 2026-27
 ```
 
 ## Run the backend
 
 ```powershell
-python -m uvicorn backend.app.main:app --reload
+python -m uvicorn src.app.main:app --reload
 ```
 
 ## Run tests
@@ -64,16 +59,16 @@ result with a five-match rolling-points baseline. Features use pre-match context
 and past player form.
 
 ```powershell
-python -m ml.training.train_regressor
+python -m src.ml.train
 ```
 
 The trained model and evaluation metrics are saved under
-`ml/training/artifacts/`. Use `--test-season` to choose a specific held-out
+`models/`. Use `--test-season` to choose a specific held-out
 season or `--data` to provide another feature parquet file.
 
 ## Leakage-safe walk-forward prediction
 
-The expanded pipeline in `ml/prediction/` loads the 2022-23 through 2026-27
+The expanded pipeline in `src/ml/` loads the 2022-23 through 2026-27
 `merged_gw.csv` and `players_raw.csv` files, maps season-local element IDs to
 the stable player `code`, removes assistant managers, and collapses double
 gameweeks. It tunes Ridge, Random Forest, and HistGradientBoosting settings on
@@ -87,11 +82,11 @@ current game's results. For 2022-23 and 2023-24, which lack per-gameweek starts
 in the merged file, starts are approximated as 60 or more minutes.
 
 ```powershell
-python -m ml.prediction.evaluation --target-season 2026-27 --validation-season 2025-26
+python -m src.ml.evaluate --target-season 2026-27 --validation-season 2025-26
 ```
 
 The command writes optimizer-ready expected points and interval bounds to
-`ml/training/artifacts/predictions_2026-27.csv`; per-gameweek metrics and
+`models/predictions_2026-27.csv`; per-gameweek metrics and
 validation details are written beside it.
 
 ## Status

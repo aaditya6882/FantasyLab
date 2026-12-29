@@ -3,7 +3,7 @@
 import pandas as pd
 import pytest
 
-from ml.training.train_regressor import FEATURES, split_by_season
+from src.ml.train import FEATURES, split_by_season
 
 
 def test_split_holds_out_latest_complete_season_only() -> None:
