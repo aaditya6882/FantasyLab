@@ -8,7 +8,9 @@ import PlayerPredictionsPage from "./pages/PlayerPredictionsPage";
 import SettingsPage from "./pages/SettingsPage";
 
 export function App() {
-  const [gameweek, setGameweek] = useState(3);
+  const [gameweek, setGameweek] = useState(0);
+  const [currentGameweek, setCurrentGameweek] = useState<number | null>(null);
+  const [gameweeks, setGameweeks] = useState<number[]>([]);
   return (
     <ThemeProvider>
       <BrowserRouter>
@@ -17,15 +19,20 @@ export function App() {
           <Route
             path="/player-analysis"
             element={
-              <AppShell gameweek={gameweek} onGameweekChange={setGameweek}>
-                <PlayerPredictionsPage gameweek={gameweek} />
+              <AppShell gameweek={gameweek} currentGameweek={currentGameweek} gameweeks={gameweeks} onGameweekChange={setGameweek}>
+                <PlayerPredictionsPage
+                  gameweek={gameweek}
+                  onGameweekChange={setGameweek}
+                  onGameweeksChange={setGameweeks}
+                  onCurrentGameweekChange={setCurrentGameweek}
+                />
               </AppShell>
             }
           />
           <Route
             path="/player-analysis/:playerCode/:round"
             element={
-              <AppShell gameweek={gameweek} onGameweekChange={setGameweek}>
+              <AppShell gameweek={gameweek} currentGameweek={currentGameweek} gameweeks={gameweeks} onGameweekChange={setGameweek}>
                 <PlayerDetailPage />
               </AppShell>
             }
@@ -33,7 +40,7 @@ export function App() {
           <Route
             path="/settings"
             element={
-              <AppShell gameweek={gameweek} onGameweekChange={setGameweek}>
+              <AppShell gameweek={gameweek} currentGameweek={currentGameweek} gameweeks={gameweeks} onGameweekChange={setGameweek}>
                 <SettingsPage />
               </AppShell>
             }
@@ -41,7 +48,7 @@ export function App() {
           <Route
             path="/coming-soon"
             element={
-              <AppShell gameweek={gameweek} onGameweekChange={setGameweek}>
+              <AppShell gameweek={gameweek} currentGameweek={currentGameweek} gameweeks={gameweeks} onGameweekChange={setGameweek}>
                 <ComingSoonPage />
               </AppShell>
             }

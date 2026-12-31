@@ -57,8 +57,14 @@ npm run dev
 ```
 
 The dashboard reads player forecasts from `GET /predictions`; the Vite
-development server proxies this request to the backend. Set
-`VITE_API_BASE_URL` when the API is hosted at a different base URL.
+development server proxies `/api/predictions` to this endpoint. The API uses
+the current model and season history to forecast the next five upcoming
+gameweeks. It returns the season, available gameweeks, and player forecast
+rows. The endpoint is implemented in separate route, controller, service,
+repository, and response model modules under `src/api/`.
+The player detail screen uses `GET /predictions/players/{player_code}` with a
+`gameweek` query parameter for recent form, underlying numbers, and the next
+four fixture forecasts.
 
 ## Run tests
 

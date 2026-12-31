@@ -4,55 +4,104 @@ import { Link } from 'react-router-dom'
 
 type PredictionTableProps = {
   predictions: PlayerPrediction[]
+  allPlayerIds?: string[]
   loading: boolean
   error: string
   blankGameweek: boolean
   hasPredictions: boolean
+  page: number
+  totalPages: number
+  totalCount: number
+  onPageChange: (page: number) => void
   onRetry: () => void
 }
 
 export default function PredictionTable({
   predictions,
+  allPlayerIds,
   loading,
   error,
   blankGameweek,
   hasPredictions,
+  page,
+  totalPages,
+  totalCount,
+  onPageChange,
   onRetry,
 }: PredictionTableProps) {
+  const playerIds = allPlayerIds ?? predictions.map((p) => p.id)
+
   return (
-    <div className="overflow-x-auto">
-      <table className="w-full min-w-[680px] border-collapse text-left text-sm">
-        <thead className="bg-[var(--fl-surface-2)] text-xs text-[var(--fl-secondary)]">
-          <tr>
-            <ColumnHeading>PLAYER</ColumnHeading>
-            <ColumnHeading>POSITION</ColumnHeading>
-            <ColumnHeading>FIXTURE</ColumnHeading>
-            <ColumnHeading>EXPECTED POINTS</ColumnHeading>
-            <ColumnHeading>80% RANGE</ColumnHeading>
-          </tr>
-        </thead>
-        <tbody aria-live="polite">
-          {loading && <TableMessage>Loading back-test results…</TableMessage>}
-          {!loading && error && (
+    <div>
+      <div className="overflow-x-auto">
+        <table className="w-full min-w-[640px] border-collapse text-left text-sm">
+          <thead className="bg-[var(--fl-surface-2)] text-xs text-[var(--fl-secondary)]">
             <tr>
-              <td colSpan={5} className="h-36 px-6 text-center">
-                <p role="alert" className="text-sm text-[var(--fl-negative)]">{error}</p>
-                <button
-                  type="button"
-                  onClick={onRetry}
-                  className="mt-3 rounded-md border border-[var(--fl-border)] px-3 py-2 text-xs font-medium text-[var(--fl-text)] hover:bg-[var(--fl-surface-2)]"
-                >
-                  Try again
-                </button>
-              </td>
+              <ColumnHeading>PLAYER</ColumnHeading>
+              <ColumnHeading>POSITION</ColumnHeading>
+              <ColumnHeading>UPCOMING FIXTURE</ColumnHeading>
+              <ColumnHeading>NEXT GW xPTS</ColumnHeading>
             </tr>
-          )}
-          {!loading && !error && predictions.map((player) => <PredictionRow key={`${player.id}-${player.gameweek}`} player={player} />)}
-          {!loading && !error && predictions.length === 0 && (
-            <EmptyMessage blankGameweek={blankGameweek} hasPredictions={hasPredictions} />
-          )}
-        </tbody>
-      </table>
+          </thead>
+          <tbody aria-live="polite">
+            {loading && <TableMessage>Loading player forecasts…</TableMessage>}
+            {!loading && error && (
+              <tr>
+                <td colSpan={4} className="h-36 px-6 text-center">
+                  <p role="alert" className="text-sm text-[var(--fl-negative)]">{error}</p>
+                  <button
+                    type="button"
+                    onClick={onRetry}
+                    className="mt-3 rounded-md border border-[var(--fl-border)] px-3 py-2 text-xs font-medium text-[var(--fl-text)] hover:bg-[var(--fl-surface-2)]"
+                  >
+                    Try again
+                  </button>
+                </td>
+              </tr>
+            )}
+            {!loading && !error && predictions.map((player) => (
+              <PredictionRow
+                key={`${player.id}-${player.gameweek}`}
+                player={player}
+                playerIds={playerIds}
+              />
+            ))}
+            {!loading && !error && predictions.length === 0 && (
+              <EmptyMessage blankGameweek={blankGameweek} hasPredictions={hasPredictions} />
+            )}
+          </tbody>
+        </table>
+      </div>
+
+      {!loading && !error && totalPages > 1 && (
+        <nav
+          aria-label="Player forecast pagination"
+          className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--fl-border)] px-5 py-3 text-xs text-[var(--fl-secondary)] sm:px-6"
+        >
+          <span>
+            Page <strong className="text-[var(--fl-text)]">{page}</strong> of{' '}
+            <strong className="text-[var(--fl-text)]">{totalPages}</strong> ({totalCount} players)
+          </span>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              disabled={page <= 1}
+              onClick={() => onPageChange(page - 1)}
+              className="rounded-md border border-[var(--fl-border)] bg-[var(--fl-surface)] px-3 py-1.5 font-medium text-[var(--fl-text)] hover:bg-[var(--fl-surface-2)] disabled:cursor-not-allowed disabled:opacity-45"
+            >
+              Previous
+            </button>
+            <button
+              type="button"
+              disabled={page >= totalPages}
+              onClick={() => onPageChange(page + 1)}
+              className="rounded-md border border-[var(--fl-border)] bg-[var(--fl-surface)] px-3 py-1.5 font-medium text-[var(--fl-text)] hover:bg-[var(--fl-surface-2)] disabled:cursor-not-allowed disabled:opacity-45"
+            >
+              Next
+            </button>
+          </div>
+        </nav>
+      )}
     </div>
   )
 }
@@ -61,28 +110,38 @@ function ColumnHeading({ children }: { children: string }) {
   return <th scope="col" className="px-4 py-3 font-medium tracking-wide first:pl-6">{children}</th>
 }
 
-function PredictionRow({ player }: { player: PlayerPrediction }) {
-  const range = player.lowerBound === null || player.upperBound === null
-    ? '—'
-    : `${formatNumber(player.lowerBound)} – ${formatNumber(player.upperBound)}`
+function formatUpcomingFixture(player: PlayerPrediction): string {
+  const teamName = player.clubName || player.club
+  const opp = player.opponent?.trim()
+  if (opp && opp !== '—') {
+    const venue = player.homeAway ? ` (${player.homeAway})` : ''
+    return `${teamName} vs ${opp}${venue}`
+  }
+  if (player.fixture && player.fixture !== '—') {
+    return `${teamName} · ${player.fixture}`
+  }
+  return teamName
+}
+
+function PredictionRow({ player, playerIds }: { player: PlayerPrediction; playerIds: string[] }) {
+  const nextXpts = player.nextExpectedPoints ?? player.expectedPoints
+  const teamName = player.clubName || player.club
 
   return (
     <tr className="border-t border-[var(--fl-border)] text-[var(--fl-secondary)]">
       <td className="px-6 py-4">
         <Link
           to={`/player-analysis/${encodeURIComponent(player.id)}/${player.gameweek}`}
+          state={{ playerIds }}
           className="font-semibold text-[var(--fl-text)] underline-offset-2 hover:text-[var(--fl-accent)] hover:underline"
-          aria-label={`Open back-test details for ${player.name}`}
+          aria-label={`Open player analysis for ${player.name}`}
         >{player.name}</Link>
-        <div className="mt-1 text-xs text-[var(--fl-secondary)]">{player.club}</div>
+        <div className="mt-1 text-xs text-[var(--fl-secondary)]">{teamName}</div>
       </td>
       <td className="px-4 py-4"><PositionBadge position={player.position} /></td>
-      <td className="px-4 py-4">{player.fixture}</td>
+      <td className="px-4 py-4 text-[var(--fl-text)]">{formatUpcomingFixture(player)}</td>
       <td className="px-4 py-4 font-mono font-semibold text-[var(--fl-accent)]">
-        {player.expectedPoints === null ? '—' : formatNumber(player.expectedPoints)}
-      </td>
-      <td className="px-4 py-4 font-mono">
-        {range}<span className="ml-1 font-sans text-xs text-[var(--fl-secondary)]">pts</span>
+        {nextXpts === null ? '—' : formatNumber(nextXpts)}
       </td>
     </tr>
   )
@@ -100,12 +159,12 @@ function PositionBadge({ position }: { position: PlayerPrediction['position'] })
 }
 
 function EmptyMessage({ blankGameweek, hasPredictions }: { blankGameweek: boolean; hasPredictions: boolean }) {
-  let message = 'No back-test results are available yet.'
-  if (blankGameweek) message = 'No results for this gameweek.'
+  let message = 'No player forecasts are available yet.'
+  if (blankGameweek) message = 'No fixtures are scheduled for this gameweek.'
   else if (hasPredictions) message = 'No players match those filters.'
   return <TableMessage>{message}</TableMessage>
 }
 
 function TableMessage({ children }: { children: string }) {
-  return <tr><td colSpan={5} className="h-36 px-6 text-center text-sm text-[var(--fl-secondary)]">{children}</td></tr>
+  return <tr><td colSpan={4} className="h-36 px-6 text-center text-sm text-[var(--fl-secondary)]">{children}</td></tr>
 }

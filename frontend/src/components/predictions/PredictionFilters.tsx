@@ -16,9 +16,9 @@ export default function PredictionFilters({ search, position, searchInputRef, on
     <>
       <div className="flex flex-col gap-4 border-b border-[var(--fl-border)] px-5 py-5 sm:flex-row sm:items-center sm:justify-between sm:px-6">
         <div>
-          <p className="text-xs font-semibold tracking-widest text-[var(--fl-accent)]">BACK-TEST RESULTS</p>
+          <p className="text-xs font-semibold tracking-widest text-[var(--fl-accent)]">PLAYER FORECASTS</p>
           <h2 id="board-title" className="mt-1 text-xl font-semibold text-[var(--fl-text)]">Player results</h2>
-          <p className="mt-1 text-xs text-[var(--fl-secondary)]">Ranked by expected points, with the 80% range.</p>
+          <p className="mt-1 text-xs text-[var(--fl-secondary)]">Ranked by expected points.</p>
         </div>
         <label className="relative block w-full sm:w-64">
           <span className="sr-only">Search players (press slash to focus)</span>

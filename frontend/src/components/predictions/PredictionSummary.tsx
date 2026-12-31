@@ -5,7 +5,6 @@ type PredictionSummaryProps = {
   count: number
   topPlayer?: PlayerPrediction
   averagePoints: number | null
-  averageRange: number | null
   loading: boolean
   position: PositionFilter
 }
@@ -14,7 +13,6 @@ export default function PredictionSummary({
   count,
   topPlayer,
   averagePoints,
-  averageRange,
   loading,
   position,
 }: PredictionSummaryProps) {
@@ -22,7 +20,7 @@ export default function PredictionSummary({
   const positionCaption = position === 'ALL' ? 'Across all positions' : `Across ${positionNames[position]}`
 
   return (
-    <section aria-label="Prediction summary" className="mb-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+    <section aria-label="Prediction summary" className="mb-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
       <SummaryCard label="PLAYERS IN VIEW" value={loading ? '…' : String(count)} detail="Selected filters" />
       <SummaryCard
         label="HIGHEST PREDICTION"
@@ -34,11 +32,6 @@ export default function PredictionSummary({
         label="AVERAGE PREDICTION"
         value={loading ? '…' : averagePoints === null ? '—' : `${formatNumber(averagePoints)} pts`}
         detail={positionCaption}
-      />
-      <SummaryCard
-        label="AVERAGE 80% RANGE"
-        value={loading ? '…' : averageRange === null ? '—' : `${formatNumber(averageRange)} pts`}
-        detail="Distance between lower and upper bounds"
       />
     </section>
   )

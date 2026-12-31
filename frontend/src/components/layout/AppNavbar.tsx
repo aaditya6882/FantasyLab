@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
-import { ChevronDown, Menu, X } from 'lucide-react'
+import { ChevronDown, Menu, PanelsTopLeft, X } from 'lucide-react'
 import { Link, useLocation } from 'react-router-dom'
-import { GameweekMenu } from './GameweekMenu'
+import { getPlayerPredictions } from '../../api/predictions'
 
 type NavItem = { label: string; description: string; to: string }
 type NavGroup = { id: string; label: string; items: NavItem[] }
@@ -37,10 +37,12 @@ const NAV_GROUPS: NavGroup[] = [
 
 interface AppNavbarProps {
   gameweek: number
+  currentGameweek?: number | null
+  gameweeks?: number[]
   onGameweekChange: (gameweek: number) => void
 }
 
-export function AppNavbar({ gameweek, onGameweekChange }: AppNavbarProps) {
+export function AppNavbar({ gameweek, currentGameweek, gameweeks }: AppNavbarProps) {
   const location = useLocation()
   const [openMenu, setOpenMenu] = useState<string | null>(null)
   const [mobileOpen, setMobileOpen] = useState(false)
@@ -96,18 +98,74 @@ export function AppNavbar({ gameweek, onGameweekChange }: AppNavbarProps) {
     }
   }
 
+  const [resolvedCurrentGw, setResolvedCurrentGw] = useState<number | null>(currentGameweek ?? null)
+
+  useEffect(() => {
+    if (currentGameweek) {
+      setResolvedCurrentGw(currentGameweek)
+      return
+    }
+    let active = true
+    getPlayerPredictions()
+      .then((data) => {
+        if (!active) return
+        if (data.currentGameweek) {
+          setResolvedCurrentGw(data.currentGameweek)
+        } else if (data.gameweeks.length > 0) {
+          setResolvedCurrentGw(Math.max(1, Math.min(...data.gameweeks) - 1))
+        }
+      })
+      .catch(() => {})
+    return () => { active = false }
+  }, [currentGameweek])
+
+  const displayGameweek =
+    resolvedCurrentGw ??
+    (gameweeks && gameweeks.length > 0 ? Math.max(1, Math.min(...gameweeks) - 1) : (gameweek > 0 ? gameweek : null))
+
   return (
     <header ref={navRef} className="sticky top-0 z-30 border-b border-[var(--fl-border)] bg-[var(--fl-surface)]">
       <div className="mx-auto flex h-[72px] max-w-[1440px] items-center gap-1.5 px-3 sm:gap-3 sm:px-6 xl:px-8">
         <Link to="/" className="flex shrink-0 items-center gap-2.5 text-[var(--fl-text)] no-underline" aria-label="FantasyLab home">
+          <span className="grid size-8 place-items-center rounded-md bg-[var(--fl-nav-active)] text-[var(--fl-accent)]"><PanelsTopLeft aria-hidden="true" className="size-4" /></span>
           <span className="font-heading text-base font-semibold tracking-tight sm:text-lg">FantasyLab</span>
         </Link>
 
         <nav aria-label="Main navigation" className="ml-3 hidden min-w-0 flex-1 items-center gap-1 lg:flex">
+          <Link
+            to="/coming-soon?page=Dashboard"
+            aria-current={location.pathname === '/coming-soon' && location.search === '?page=Dashboard' ? 'page' : undefined}
+            className={`shrink-0 rounded-md px-3 py-2.5 text-sm no-underline transition-colors ${location.pathname === '/coming-soon' && location.search === '?page=Dashboard' ? 'bg-[var(--fl-nav-active)] font-semibold text-[var(--fl-accent)]' : 'text-[var(--fl-secondary)] hover:bg-[var(--fl-surface-2)] hover:text-[var(--fl-text)]'}`}
+          >Dashboard</Link>
           {NAV_GROUPS.map((group) => {
             const active = isActive(group)
             const expanded = openMenu === group.id
-            return (
+            const [resolvedCurrentGw, setResolvedCurrentGw] = useState<number | null>(currentGameweek ?? null)
+
+  useEffect(() => {
+    if (currentGameweek) {
+      setResolvedCurrentGw(currentGameweek)
+      return
+    }
+    let active = true
+    getPlayerPredictions()
+      .then((data) => {
+        if (!active) return
+        if (data.currentGameweek) {
+          setResolvedCurrentGw(data.currentGameweek)
+        } else if (data.gameweeks.length > 0) {
+          setResolvedCurrentGw(Math.max(1, Math.min(...data.gameweeks) - 1))
+        }
+      })
+      .catch(() => {})
+    return () => { active = false }
+  }, [currentGameweek])
+
+  const displayGameweek =
+    resolvedCurrentGw ??
+    (gameweeks && gameweeks.length > 0 ? Math.max(1, Math.min(...gameweeks) - 1) : (gameweek > 0 ? gameweek : null))
+
+  return (
               <div key={group.id} className="relative shrink-0">
                 <button
                   type="button"
@@ -124,7 +182,32 @@ export function AppNavbar({ gameweek, onGameweekChange }: AppNavbarProps) {
                     <p className="px-2 pb-1 pt-2 text-[10px] font-semibold uppercase tracking-[.12em] text-[var(--fl-secondary)]">{group.label}</p>
                     {group.items.map((item) => {
                       const itemActive = location.pathname === item.to || (item.label === 'Player Analysis' && isActive(group))
-                      return (
+                      const [resolvedCurrentGw, setResolvedCurrentGw] = useState<number | null>(currentGameweek ?? null)
+
+  useEffect(() => {
+    if (currentGameweek) {
+      setResolvedCurrentGw(currentGameweek)
+      return
+    }
+    let active = true
+    getPlayerPredictions()
+      .then((data) => {
+        if (!active) return
+        if (data.currentGameweek) {
+          setResolvedCurrentGw(data.currentGameweek)
+        } else if (data.gameweeks.length > 0) {
+          setResolvedCurrentGw(Math.max(1, Math.min(...data.gameweeks) - 1))
+        }
+      })
+      .catch(() => {})
+    return () => { active = false }
+  }, [currentGameweek])
+
+  const displayGameweek =
+    resolvedCurrentGw ??
+    (gameweeks && gameweeks.length > 0 ? Math.max(1, Math.min(...gameweeks) - 1) : (gameweek > 0 ? gameweek : null))
+
+  return (
                           <Link
                             key={item.label}
                             role="menuitem"
@@ -147,12 +230,9 @@ export function AppNavbar({ gameweek, onGameweekChange }: AppNavbarProps) {
         </nav>
 
         <div className="ml-auto flex shrink-0 items-center gap-2 sm:gap-2.5">
-          <GameweekMenu value={gameweek} onChange={onGameweekChange} />
-          <Link
-            to="/coming-soon?page=My+team"
-            aria-label="Account profile, My team"
-            className="hidden size-9 shrink-0 place-items-center rounded-full bg-[var(--fl-nav-active)] text-xs font-semibold text-[var(--fl-accent)] no-underline sm:grid"
-          >AA</Link>
+          <span className="rounded-md bg-[var(--fl-accent)] px-3 py-2 text-xs font-semibold text-[var(--fl-accent-contrast)]">
+            {displayGameweek ? `Current Gameweek ${displayGameweek}` : 'Loading GW…'}
+          </span>
           <button
             type="button"
             onClick={() => setMobileOpen((open) => !open)}

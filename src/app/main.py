@@ -3,6 +3,8 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from src.api.routes.prediction_routes import router as prediction_router
+
 app = FastAPI(title="FantasyLab API", version="0.1.0")
 
 app.add_middleware(
@@ -12,6 +14,8 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+app.include_router(prediction_router)
 
 
 @app.get("/")

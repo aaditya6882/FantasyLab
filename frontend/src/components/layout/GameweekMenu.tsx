@@ -4,12 +4,14 @@ import { MOCK_GAMEWEEKS } from '../../api/predictions'
 
 type GameweekMenuProps = {
   value: number
+  gameweeks?: number[]
   onChange: (gameweek: number) => void
 }
 
-export function GameweekMenu({ value, onChange }: GameweekMenuProps) {
+export function GameweekMenu({ value, gameweeks = MOCK_GAMEWEEKS, onChange }: GameweekMenuProps) {
   const [open, setOpen] = useState(false)
   const rootRef = useRef<HTMLDivElement>(null)
+  const availableGameweeks = gameweeks.length > 0 ? gameweeks : MOCK_GAMEWEEKS
 
   useEffect(() => {
     function closeOutside(event: MouseEvent) {
@@ -53,7 +55,7 @@ export function GameweekMenu({ value, onChange }: GameweekMenuProps) {
       </button>
       {open && (
         <div role="menu" aria-label="Choose gameweek" onKeyDown={handleMenuKeyDown} className="absolute right-0 top-full z-50 mt-2 min-w-40 rounded-lg border border-[var(--fl-border)] bg-[var(--fl-surface)] p-1.5 shadow-lg">
-          {MOCK_GAMEWEEKS.map((gameweek) => (
+          {availableGameweeks.map((gameweek) => (
             <button
               key={gameweek}
               type="button"
